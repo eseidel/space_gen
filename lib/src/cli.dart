@@ -1,5 +1,3 @@
-import 'dart:isolate';
-
 import 'package:args/args.dart';
 import 'package:file/local.dart';
 import 'package:space_gen/src/logger.dart';
@@ -8,7 +6,7 @@ import 'package:space_gen/src/render/file_renderer.dart';
 
 /// Entrypoint helper: parses the standard space_gen CLI flags
 /// (`--in`/`--out`/`--verbose`/`--openapi`), wires up a [Logger],
-/// resolves the bundled templates directory, and runs
+/// uses the bundled templates, and runs
 /// [loadAndRenderSpec]. Returns the process exit code: 0 on success,
 /// 64 (usage) for bad arguments. Dart ignores `main`'s return value, so
 /// callers assign it to `exitCode` from `dart:io`.
@@ -108,21 +106,12 @@ Future<int> _runCli(
       ? const Quirks.openapi()
       : const Quirks();
 
-  final templatesUri = await Isolate.resolvePackageUri(
-    Uri.parse('package:space_gen/templates'),
-  );
-  final templatesDir = templatesUri != null
-      ? fs.directory(templatesUri.toFilePath())
-      // TODO(eseidel): This fallback is likely wrong.
-      : fs.directory('lib/templates');
-
   await loadAndRenderSpec(
     GeneratorConfig(
       specUrl: specUrl,
       packageName: packageName,
       outDir: outDir,
       quirks: quirks,
-      templatesDir: templatesDir,
       clearDirectory: results['clear'] as bool,
       fileRendererBuilder: fileRendererBuilder,
     ),

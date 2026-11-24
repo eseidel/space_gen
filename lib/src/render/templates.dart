@@ -1,27 +1,40 @@
 import 'package:file/file.dart';
-import 'package:file/local.dart';
 import 'package:mustache_template/mustache_template.dart';
+import 'package:space_gen/src/render/embedded_templates.dart';
 
 class TemplateProvider {
-  TemplateProvider.fromDirectory(this.templateDir) {
+  TemplateProvider.fromDirectory(Directory templateDir)
+    : _templateDir = templateDir {
     if (!templateDir.existsSync()) {
       throw Exception('Template directory does not exist: ${templateDir.path}');
     }
   }
 
-  TemplateProvider.defaultLocation()
-    : templateDir = const LocalFileSystem().directory('lib/templates');
+  TemplateProvider.bundled() : _templateDir = null;
 
-  final Directory templateDir;
+  TemplateProvider.defaultLocation() : this.bundled();
+
+  final Directory? _templateDir;
   // Reading the same template from disk repeatedly is slow, so cache them.
   // Saves about 4s on rendering the GitHub spec.
   final Map<String, Template> _cache = {};
+
+  String _readTemplate(String fileName) {
+    if (_templateDir case final dir?) {
+      return dir.childFile(fileName).readAsStringSync();
+    }
+    final content = embeddedTemplates[fileName];
+    if (content == null) {
+      throw Exception('Template does not exist: $fileName');
+    }
+    return content;
+  }
 
   Template loadTemplate(String name) {
     return _cache.putIfAbsent(
       name,
       () => Template(
-        templateDir.childFile('$name.mustache').readAsStringSync(),
+        _readTemplate('$name.mustache'),
         partialResolver: loadTemplate,
         name: name,
       ),
@@ -29,6 +42,6 @@ class TemplateProvider {
   }
 
   String loadDartTemplate(String name) {
-    return templateDir.childFile('$name.dart').readAsStringSync();
+    return _readTemplate('$name.dart');
   }
 }

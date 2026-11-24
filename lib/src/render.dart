@@ -76,7 +76,7 @@ class GeneratorConfig {
     required this.specUrl,
     required this.packageName,
     required this.outDir,
-    required this.templatesDir,
+    this.templatesDir,
     this.runProcess,
     this.quirks = const Quirks(),
     this.logSchemas = true,
@@ -94,10 +94,10 @@ class GeneratorConfig {
   /// The directory to generate the package into.
   final Directory outDir;
 
-  /// The directory containing the mustache templates to render from.
-  /// Typically points at `package:space_gen/templates`; overridden
-  /// only by tests and by consumers that ship patched templates.
-  final Directory templatesDir;
+  /// Optional directory containing the mustache templates to render from.
+  /// When omitted, uses the templates bundled into `space_gen`; override
+  /// only in tests or consumers that ship patched templates.
+  final Directory? templatesDir;
 
   /// Process runner for post-generation `dart format`/`dart fix`/
   /// `cspell` invocations. Defaults to running real processes;
@@ -140,7 +140,9 @@ Future<void> loadAndRenderSpec(GeneratorConfig config) async {
   final fs = config.outDir.fileSystem;
   validatePackageName(config.packageName);
 
-  final templates = TemplateProvider.fromDirectory(config.templatesDir);
+  final templates = config.templatesDir != null
+      ? TemplateProvider.fromDirectory(config.templatesDir!)
+      : TemplateProvider.bundled();
 
   final cache = Cache(fs);
   // Assemble the parse tree plus a registry of every component reachable
