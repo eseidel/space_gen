@@ -1,5 +1,9 @@
+import 'dart:io';
+
+import 'package:cli_util/cli_util.dart';
 import 'package:dart_style/dart_style.dart';
 import 'package:file/memory.dart';
+import 'package:space_gen/src/logger.dart';
 import 'package:space_gen/src/render/formatting.dart';
 import 'package:test/test.dart';
 
@@ -654,6 +658,49 @@ void main() {
       const config = FormatterConfig();
       expect(config.pageWidth, isNull);
       expect(config.trailingCommas, isNull);
+    });
+  });
+
+  group('Formatter', () {
+    test('invokes resolved dart executable for pub get, format, and fix', () {
+      final calls = <Map<String, Object?>>[];
+      final formatter = Formatter(
+        runProcess: (executable, arguments, {workingDirectory}) {
+          calls.add({
+            'executable': executable,
+            'arguments': arguments,
+            'workingDirectory': workingDirectory,
+          });
+          return ProcessResult(0, 0, '', '');
+        },
+      );
+      runWithLogger(
+        Logger(level: Level.quiet),
+        () => formatter.formatAndFix(pkgDir: '/tmp/example_pkg'),
+      );
+      final expectedDart = dartExecutable ?? 'dart';
+      expect(calls, [
+        {
+          'executable': expectedDart,
+          'arguments': ['pub', 'get'],
+          'workingDirectory': '/tmp/example_pkg',
+        },
+        {
+          'executable': expectedDart,
+          'arguments': ['format', '.'],
+          'workingDirectory': '/tmp/example_pkg',
+        },
+        {
+          'executable': expectedDart,
+          'arguments': ['fix', '.', '--apply'],
+          'workingDirectory': '/tmp/example_pkg',
+        },
+        {
+          'executable': expectedDart,
+          'arguments': ['format', '.'],
+          'workingDirectory': '/tmp/example_pkg',
+        },
+      ]);
     });
   });
 

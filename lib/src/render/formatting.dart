@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cli_util/cli_util.dart';
 import 'package:dart_style/dart_style.dart';
 import 'package:file/file.dart';
 import 'package:meta/meta.dart';
@@ -456,8 +457,11 @@ class Formatter {
       ..info('Running $command')
       ..detail('$command in $workingDirectory');
     final stopwatch = Stopwatch()..start();
+    // Resolve the `dart` SDK executable rather than `Platform.executable`,
+    // which points at the compiled `space_gen` binary in standalone
+    // executables.
     final result = runProcess(
-      Platform.executable,
+      dartExecutable ?? 'dart',
       args,
       workingDirectory: workingDirectory,
     );
